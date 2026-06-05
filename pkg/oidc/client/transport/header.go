@@ -14,6 +14,14 @@ type WithHeader struct {
 }
 
 func (t *WithHeader) RoundTrip(req *http.Request) (*http.Response, error) {
+	// Default to negotiating JSON responses. Some proxies (e.g. Cloudflare Zero
+	// Trust) and WAFs return HTML error pages or opportunistic browser challenges
+	// when they cannot tell the caller is a programmatic client. Advertising a
+	// JSON Accept header coaxes well-behaved errors that are parseable in logs.
+	// Set before applying RequestHeaders so an explicitly configured Accept wins.
+	if req.Header.Get("Accept") == "" {
+		req.Header.Set("Accept", "application/json")
+	}
 	for key, value := range t.RequestHeaders {
 		req.Header.Set(key, value)
 	}
